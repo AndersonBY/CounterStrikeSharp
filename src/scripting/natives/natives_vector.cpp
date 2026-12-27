@@ -44,7 +44,7 @@ extern std::vector<IGameEvent*> managed_game_events;
 
 extern size_t GetVirtualFunctionCacheSize();
 
-CON_COMMAND(css_dump_leaks, "dump css leaks")
+void DumpLeaks(const CCommand&)
 {
     auto virtualFunctionCount = GetVirtualFunctionCacheSize();
     Msg("===== Dumping leaks =====\n");

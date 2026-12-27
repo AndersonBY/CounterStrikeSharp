@@ -70,6 +70,14 @@ PLUGIN_EXPOSE(CounterStrikeSharpMMPlugin, counterstrikesharp::gPlugin);
 
 namespace counterstrikesharp {
 
+void DumpSchema(const CCommand&);
+void DumpLeaks(const CCommand&);
+
+// ConCommand::~ConCommand calls into tier0. Never run it during static
+// destruction after the engine has already torn down its cvar system.
+static ConCommand* dumpSchemaCommand = nullptr;
+static ConCommand* dumpLeaksCommand = nullptr;
+
 CounterStrikeSharpMMPlugin gPlugin;
 
 bool CounterStrikeSharpMMPlugin::Load(PluginId id, ISmmAPI* ismm, char* error, size_t maxlen, bool late)
@@ -201,8 +209,9 @@ bool CounterStrikeSharpMMPlugin::Load(PluginId id, ISmmAPI* ismm, char* error, s
 
         CSSHARP_CORE_INFO("Hooks added.");
 
-        // Used by Metamod Console Commands
         g_pCVar = globals::cvars;
+        dumpSchemaCommand = new ConCommand("css_dump_schema", DumpSchema, "dump schema symbols");
+        dumpLeaksCommand = new ConCommand("css_dump_leaks", DumpLeaks, "dump css leaks");
         ConVar_Register(FCVAR_RELEASE | FCVAR_CLIENT_CAN_EXECUTE | FCVAR_GAMEDLL);
 
         guard.succeeded = true;
@@ -238,6 +247,12 @@ bool CounterStrikeSharpMMPlugin::Unload(char* error, size_t maxlen)
     {
         CALL_GLOBAL_LISTENER(OnShutdown());
     }
+
+    delete dumpSchemaCommand;
+    dumpSchemaCommand = nullptr;
+    delete dumpLeaksCommand;
+    dumpLeaksCommand = nullptr;
+    ConVar_Unregister();
 
     globals::callbackManager.ReleaseCallback(on_activate_callback);
     globals::callbackManager.ReleaseCallback(on_map_end_callback);
