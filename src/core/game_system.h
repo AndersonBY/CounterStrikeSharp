@@ -24,6 +24,10 @@
 
 bool InitGameSystems();
 
+namespace counterstrikesharp {
+void ShutdownGameSystemHooks();
+}
+
 class CGameSystem : public CBaseGameSystem
 {
   public:
@@ -35,6 +39,8 @@ class CGameSystem : public CBaseGameSystem
     void Shutdown() override
     {
         CSSHARP_CORE_INFO("CGameSystem::Shutdown");
+        // Process shutdown can bypass the Metamod plugin unload callback.
+        counterstrikesharp::ShutdownGameSystemHooks();
         delete sm_Factory;
         sm_Factory = nullptr;
     }

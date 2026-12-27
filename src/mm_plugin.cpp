@@ -239,6 +239,23 @@ KHook::Return<void> CounterStrikeSharpMMPlugin::Hook_StartupServer(INetworkServe
     on_activate_callback->Execute();
     return { KHook::Action::Ignore };
 }
+void ShutdownConsoleCommands()
+{
+    // The SDK's registration list retains the original command pointers.
+    ConVar_Unregister();
+    delete dumpSchemaCommand;
+    dumpSchemaCommand = nullptr;
+    delete dumpLeaksCommand;
+    dumpLeaksCommand = nullptr;
+}
+
+void ShutdownGameSystemHooks()
+{
+    HookSet::ClearAll();
+    DynamicHook::ShutdownAll();
+    ShutdownConsoleCommands();
+}
+
 bool CounterStrikeSharpMMPlugin::Unload(char* error, size_t maxlen)
 {
     HookSet::ClearAll();
@@ -248,11 +265,7 @@ bool CounterStrikeSharpMMPlugin::Unload(char* error, size_t maxlen)
         CALL_GLOBAL_LISTENER(OnShutdown());
     }
 
-    delete dumpSchemaCommand;
-    dumpSchemaCommand = nullptr;
-    delete dumpLeaksCommand;
-    dumpLeaksCommand = nullptr;
-    ConVar_Unregister();
+    ShutdownConsoleCommands();
 
     globals::callbackManager.ReleaseCallback(on_activate_callback);
     globals::callbackManager.ReleaseCallback(on_map_end_callback);
